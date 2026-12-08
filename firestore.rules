@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// ============================================================================
+// WARNING: Hackathon / Demo-Friendly Authenticated Security Rules
+// ============================================================================
+// These rules require Firebase Authentication (`request.auth != null`) for all
+// permitted reads/writes and enforce append-only immutability on `audit_logs`,
+// while omitting strict schema validation and `get(/users/...)` role lookups
+// so demo seeding (batch/merge) and Quick-Switched demo roles work reliably.
+//
+// BEFORE PRODUCTION DEPLOYMENT:
+// Tighten these rules with Firebase Auth custom claims or verified role checks,
+// strict ownership enforcement, and field-level schema/size validation.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Verify caller is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // 1. User profiles
+    match /users/{uid} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if false;
+    }
+
+    // 2. Student No-Dues & Leave/NOC clearance requests (plus demo seed records)
+    match /clearanceRequests/{requestId} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if false;
+    }
+
+    // 3. Official Staff & Department Master Registry
+    match /staff_master/{staffDocId} {
+      allow read, create, update: if isAuthenticated();
+      allow delete: if false;
+    }
+
+    // 4. Append-Only Immutable Audit Ledger
+    match /audit_logs/{logId} {
+      allow read, create: if isAuthenticated();
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default-deny all other collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

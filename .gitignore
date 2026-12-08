@@ -1,0 +1,8 @@
+# Dependencies & Build
+node_modules/
+dist/
+
+# Environment & Local Firebase Files
+.env
+.env.local
+.firebase/
